@@ -2,7 +2,6 @@ import json
 from openai import OpenAI
 from schema import HoneypotTurnResponse
 
-# ⚠️ 保留你之前填好的 api_key、base_url 和 MODEL，不要覆盖丢了
 client = OpenAI(
     api_key="key",
     base_url="https://api.deepseek.com"
