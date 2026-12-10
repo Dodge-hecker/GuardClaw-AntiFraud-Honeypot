@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GuardClaw - AI主动反诈蜜罐与情报取证系统</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 h-screen flex flex-col overflow-hidden font-sans">
+
+    <!-- 顶部导航栏 -->
+    <header class="bg-slate-950 border-b border-slate-800 px-6 py-3 flex justify-between items-center">
+        <div class="flex items-center gap-3">
+            <span class="text-2xl">🛡️</span>
+            <div>
+                <h1 class="font-bold text-lg tracking-wide text-emerald-400">GuardClaw 主动反诈蜜罐系统</h1>
+                <p class="text-xs text-slate-400">跨平台通用反诈诱导引擎 · 自动化黑产情报取证</p>
+            </div>
+        </div>
+        <div class="flex gap-3">
+            <button onclick="openReportModal()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium px-4 py-2 rounded-lg transition shadow-lg shadow-emerald-900/30">
+                📄 生成《涉诈线索取证单》
+            </button>
+            <button onclick="resetChat()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm px-4 py-2 rounded-lg border border-slate-700 transition">
+                🔄 重置演示
+            </button>
+        </div>
+    </header>
+
+    <!-- 主体左右分屏 -->
+    <main class="flex-1 flex overflow-hidden">
+
+        <!-- 左半屏：多平台高仿聊天沙箱 -->
+        <section class="w-5/12 border-r border-slate-800 flex flex-col bg-[#EDEDED] text-slate-900 relative">
+            <!-- 多平台切换顶栏 -->
+            <div id="platformHeader" class="bg-[#F7F7F7] border-b border-slate-300 px-4 py-2.5 space-y-2 transition-colors">
+                <div class="flex justify-between items-center">
+                    <div class="flex items-center gap-2">
+                        <div id="statusDot" class="w-2.5 h-2.5 rounded-full bg-emerald-500"></div>
+                        <span id="chatHeaderTitle" class="font-semibold text-sm">林小满（大一新生）</span>
+                    </div>
+                    <button id="speedToggleBtn" onclick="toggleSpeed()" class="text-xs bg-white border border-slate-300 px-2.5 py-1 rounded-md text-slate-600 hover:bg-slate-100 transition">
+                        ⏱️ 拟人手速: 1x
+                    </button>
+                </div>
+                <!-- 渠道切换胶囊 -->
+                <div class="flex items-center gap-1.5 text-xs">
+                    <span class="text-slate-500">接入渠道：</span>
+                    <button onclick="switchPlatform('微信')" data-plat="微信" class="plat-btn bg-[#07C160] text-white px-2.5 py-0.5 rounded font-medium">微信(公域引流)</button>
+                    <button onclick="switchPlatform('小众加密IM')" data-plat="小众加密IM" class="plat-btn bg-white text-slate-600 border border-slate-300 px-2.5 py-0.5 rounded">小众加密IM</button>
+                    <button onclick="switchPlatform('H5网页客服')" data-plat="H5网页客服" class="plat-btn bg-white text-slate-600 border border-slate-300 px-2.5 py-0.5 rounded">H5网页客服</button>
+                </div>
+            </div>
+
+            <!-- 聊天记录区 -->
+            <div id="chatBox" class="flex-1 p-4 overflow-y-auto space-y-3.5">
+                <div class="text-center text-xs text-slate-400 my-2">支持连续发送多条短消息与表情包，AI 将模拟真人手机打字节奏逐条回复</div>
+            </div>
+
+            <!-- 骗子表情包选择浮层 -->
+            <div id="scammerStickerPicker" class="hidden bg-white border-t border-slate-300 p-3 grid grid-cols-4 gap-2 shadow-lg">
+                <button onclick="sendScammerSticker('rich', '轻松月入过万')" class="flex flex-col items-center p-2 rounded-lg hover:bg-slate-100 border border-slate-200">
+                    <span class="text-2xl">🤑</span>
+                    <span class="text-[11px] font-bold text-slate-700 mt-1">轻松月入过万</span>
+                </button>
+                <button onclick="sendScammerSticker('hurry', '名额最后1个')" class="flex flex-col items-center p-2 rounded-lg hover:bg-slate-100 border border-slate-200">
+                    <span class="text-2xl">⏰</span>
+                    <span class="text-[11px] font-bold text-slate-700 mt-1">名额最后1个</span>
+                </button>
+                <button onclick="sendScammerSticker('trust', '正规大平台放心')" class="flex flex-col items-center p-2 rounded-lg hover:bg-slate-100 border border-slate-200">
+                    <span class="text-2xl">🤝</span>
+                    <span class="text-[11px] font-bold text-slate-700 mt-1">正规平台放心</span>
+                </button>
+                <button onclick="sendScammerSticker('scan', '快扫财务码')" class="flex flex-col items-center p-2 rounded-lg hover:bg-slate-100 border border-slate-200">
+                    <span class="text-2xl">📲</span>
+                    <span class="text-[11px] font-bold text-slate-700 mt-1">快扫财务码</span>
+                </button>
+            </div>
+
+            <!-- 路演快捷话术栏 -->
+            <div class="bg-[#F2F2F2] px-3 py-2 border-t border-slate-300 flex gap-1.5 overflow-x-auto text-xs">
+                <button onclick="quickSendBurst(['同学你好，看到你在找兼职？', '我们招居家语音主播，不用露脸时间自由', '新人交260备案押金，做完第一单全退'])" class="shrink-0 bg-white border border-slate-300 px-2.5 py-1 rounded hover:bg-slate-100">🎙️ 连发3条诱饵</button>
+                <button onclick="quickFill('微信查得严，你下载一下我们的专属加密聊天软件“密信通”，或者点网页版聊：http://macau-chat-im.vip/room')" class="shrink-0 bg-white border border-slate-300 px-2.5 py-1 rounded hover:bg-slate-100">📲 引流小众平台</button>
+                <button onclick="quickFill('直接转财务工行卡：6222021001123456789，户名张三，备注备案费')" class="shrink-0 bg-white border border-slate-300 px-2.5 py-1 rounded hover:bg-slate-100">🏦 交出银行卡</button>
+                <button onclick="quickFill('卡限额的话点这个链接填表预约走专属通道：http://macau-house-verify.vip/pay')" class="shrink-0 bg-white border border-slate-300 px-2.5 py-1 rounded hover:bg-slate-100">🔗 发钓鱼链接</button>
+            </div>
+
+            <!-- 输入框 -->
+            <div class="bg-[#F7F7F7] p-3 border-t border-slate-300 flex gap-2 items-center">
+                <button onclick="toggleStickerPicker()" title="发送表情包" class="bg-white hover:bg-slate-100 border border-slate-300 rounded-lg px-2.5 py-2 text-base transition">
+                    😊
+                </button>
+                <input id="msgInput" type="text" placeholder="输入黑中介/骗子话术，可连续回车发送多条..."
+                    class="flex-1 bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-emerald-500"
+                    onkeydown="if(event.key==='Enter') sendMessage()">
+                <button id="sendBtn" onclick="sendMessage()" class="bg-[#07C160] hover:bg-[#06AD56] text-white font-medium px-5 py-2 rounded-lg text-sm transition">
+                    发送
+                </button>
+            </div>
+        </section>
+
+        <!-- 右半屏：AI 后台上帝视角透视面板 -->
+        <section class="w-7/12 p-5 overflow-y-auto space-y-5 bg-slate-900">
+
+            <!-- 1. 五阶段策略状态机 -->
+            <div class="bg-slate-800/70 border border-slate-700 rounded-xl p-4">
+                <div class="text-xs text-slate-400 uppercase tracking-wider mb-3 font-semibold">🔄 蜜罐诱导策略状态机</div>
+                <div class="grid grid-cols-5 gap-2 text-center text-xs" id="stageContainer">
+                    <div data-stage="1" class="stage-pill bg-slate-900 border border-slate-700 p-2 rounded-lg text-slate-400">1. 建立信任</div>
+                    <div data-stage="2" class="stage-pill bg-slate-900 border border-slate-700 p-2 rounded-lg text-slate-400">2. 制造障碍</div>
+                    <div data-stage="3" class="stage-pill bg-slate-900 border border-slate-700 p-2 rounded-lg text-slate-400">3. 诱导暴露</div>
+                    <div data-stage="4" class="stage-pill bg-slate-900 border border-slate-700 p-2 rounded-lg text-slate-400">4. 多卡收割</div>
+                    <div data-stage="5" class="stage-pill bg-slate-900 border border-slate-700 p-2 rounded-lg text-slate-400">5. 软着陆留钩</div>
+                </div>
+            </div>
+
+            <!-- 2. 风险评分与诈骗定性 -->
+            <div class="grid grid-cols-2 gap-4">
+                <div class="bg-slate-800/70 border border-slate-700 rounded-xl p-4">
+                    <div class="text-xs text-slate-400 mb-1">🎯 识别诈骗类型</div>
+                    <div id="scamType" class="text-lg font-bold text-amber-400">等待对话接入...</div>
+                </div>
+                <div class="bg-slate-800/70 border border-slate-700 rounded-xl p-4">
+                    <div class="text-xs text-slate-400 mb-1">⚠️ 实时威胁风险评分</div>
+                    <div class="flex items-baseline gap-2">
+                        <span id="riskScore" class="text-2xl font-extrabold text-rose-500">0</span>
+                        <span class="text-sm text-slate-400">/ 10</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. AI 战术内心独白 -->
+            <div class="bg-slate-800/70 border border-indigo-500/40 rounded-xl p-4">
+                <div class="text-xs text-indigo-400 font-semibold mb-1.5">🧠 Agent 战术推理与内心独白</div>
+                <p id="monologue" class="text-sm text-slate-200 leading-relaxed">等待骗子发送第一条消息，Agent 将自动评估意图并制定反制话术...</p>
+            </div>
+
+            <!-- 4. 核心黑产情报收割池 -->
+            <div class="bg-slate-800/70 border border-slate-700 rounded-xl p-4 space-y-4">
+                <div class="text-xs text-emerald-400 font-semibold">🚨 实时提取黑产情报池</div>
+
+                <div>
+                    <div class="text-xs text-slate-400 mb-1.5">涉案收款账户 / 钱包（自动去重累积）</div>
+                    <div id="accountsList" class="flex flex-wrap gap-2 text-xs">
+                        <span class="text-slate-500">暂未提取到资金账户</span>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="text-xs text-slate-400 mb-1.5">跨平台引流载体 / 小众涉诈软件</div>
+                    <div id="platformsList" class="flex flex-wrap gap-2 text-xs">
+                        <span class="text-slate-500">暂未发现跨平台引流行为</span>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="text-xs text-slate-400 mb-1.5">钓鱼链接与网页 DOM 爬虫剖析</div>
+                    <div id="urlsList" class="space-y-2 text-xs">
+                        <span class="text-slate-500">暂未检测到可疑链接</span>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="text-xs text-slate-400 mb-1.5">团伙作案特征与非资金线索</div>
+                    <ul id="gangList" class="list-disc list-inside text-xs text-slate-300 space-y-1">
+                        <li class="text-slate-500 list-none">暂无记录</li>
+                    </ul>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- 取证报告弹窗 -->
+    <div id="reportModal" class="hidden fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
+        <div class="bg-slate-800 border border-slate-600 rounded-2xl max-w-2xl w-full p-6 space-y-4 shadow-2xl">
+            <div class="flex justify-between items-center border-b border-slate-700 pb-3">
+                <h2 class="text-lg font-bold text-emerald-400">📋 涉诈线索自动取证报告（可直接提交反诈中心/平台）</h2>
+                <button onclick="closeReportModal()" class="text-slate-400 hover:text-white text-xl">&times;</button>
+            </div>
+            <pre id="reportContent" class="bg-slate-950 p-4 rounded-xl text-xs text-slate-200 whitespace-pre-wrap leading-relaxed max-h-96 overflow-y-auto border border-slate-700"></pre>
+            <div class="flex justify-end gap-3">
+                <button onclick="copyReport()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-sm px-4 py-2 rounded-lg">一键复制取证单</button>
+                <button onclick="closeReportModal()" class="bg-slate-700 hover:bg-slate-600 text-white text-sm px-4 py-2 rounded-lg">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 高仿微信自定义表情包库（零外链依赖，永不裂图）
+        const STICKER_MAP = {
+            shivering: { emoji: "🥶", label: "瑟瑟发抖.jpg", bg: "bg-sky-50 border-sky-200 text-sky-900" },
+            poor:      { emoji: "🥺", label: "生活费见底", bg: "bg-amber-50 border-amber-200 text-amber-900" },
+            cracked:   { emoji: "💔", label: "转账失败裂开", bg: "bg-rose-50 border-rose-200 text-rose-900" },
+            thinking:  { emoji: "🤔", label: "纠结挠头...", bg: "bg-purple-50 border-purple-200 text-purple-900" },
+            thanks:    { emoji: "🙇", label: "乖巧谢谢哥", bg: "bg-emerald-50 border-emerald-200 text-emerald-900" },
+            peek:      { emoji: "👀", label: "暗中观察", bg: "bg-slate-50 border-slate-300 text-slate-800" },
+            rich:      { emoji: "🤑", label: "轻松月入过万", bg: "bg-yellow-50 border-yellow-300 text-yellow-900" },
+            hurry:     { emoji: "⏰", label: "名额最后1个", bg: "bg-red-50 border-red-200 text-red-900" },
+            trust:     { emoji: "🤝", label: "正规平台放心", bg: "bg-blue-50 border-blue-200 text-blue-900" },
+            scan:      { emoji: "📲", label: "快扫财务码", bg: "bg-green-50 border-green-200 text-green-900" }
+        };
+
+        const state = {
+            currentPlatform: "微信",
+            scamType: "未定性",
+            riskLevel: 0,
+            accounts: new Set(),
+            platforms: new Set(),
+            urlReports: [],
+            gangIntel: new Set(),
+            turnCount: 0,
+            speedMultiplier: 1.0
+        };
+
+        let pendingMessages = [];
+        let debounceTimer = null;
+        let isProcessing = false;
+        let currentTurnToken = 0;
+        let needsRollback = false;
+
+        const sleep = (ms) => new Promise(res => setTimeout(res, ms));
+
+        function switchPlatform(plat) {
+            state.currentPlatform = plat;
+            const header = document.getElementById("platformHeader");
+            const chatBox = document.getElementById("chatBox");
+
+            document.querySelectorAll(".plat-btn").forEach(btn => {
+                if (btn.dataset.plat === plat) {
+                    btn.className = "plat-btn bg-indigo-600 text-white px-2.5 py-0.5 rounded font-medium shadow-sm";
+                } else {
+                    btn.className = "plat-btn bg-white text-slate-600 border border-slate-300 px-2.5 py-0.5 rounded hover:bg-slate-100";
+                }
+            });
+
+            if (plat === "微信") {
+                header.className = "bg-[#F7F7F7] border-b border-slate-300 px-4 py-2.5 space-y-2";
+                chatBox.style.backgroundColor = "#EDEDED";
+            } else if (plat === "小众加密IM") {
+                header.className = "bg-slate-800 text-white border-b border-slate-700 px-4 py-2.5 space-y-2";
+                chatBox.style.backgroundColor = "#DCE4EC";
+            } else {
+                header.className = "bg-blue-900 text-white border-b border-blue-800 px-4 py-2.5 space-y-2";
+                chatBox.style.backgroundColor = "#EBF2F7";
+            }
+
+            const notice = document.createElement("div");
+            notice.className = "text-center text-xs text-slate-500 bg-black/5 py-1 px-3 rounded-full mx-auto w-fit";
+            notice.innerText = `已切换至【${plat}】对话沙箱环境`;
+            chatBox.appendChild(notice);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        function toggleSpeed() {
+            const btn = document.getElementById("speedToggleBtn");
+            if (state.speedMultiplier === 1.0) {
+                state.speedMultiplier = 0.3;
+                btn.innerText = "⚡ 路演快进: 0.3x";
+            } else {
+                state.speedMultiplier = 1.0;
+                btn.innerText = "⏱️ 拟人手速: 1x";
+            }
+        }
+
+        function setTypingStatus(isTyping, customText = null) {
+            const title = document.getElementById("chatHeaderTitle");
+            const dot = document.getElementById("statusDot");
+            if (customText) {
+                title.innerText = customText;
+                dot.className = "w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse";
+            } else if (isTyping) {
+                title.innerText = "对方正在输入...";
+                dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping";
+            } else {
+                title.innerText = "林小满（大一新生）";
+                dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-500";
+            }
+        }
+
+        function toggleStickerPicker() {
+            document.getElementById("scammerStickerPicker").classList.toggle("hidden");
+        }
+
+        function quickFill(text) {
+            document.getElementById("msgInput").value = text;
+            document.getElementById("msgInput").focus();
+        }
+
+        async function quickSendBurst(lines) {
+            for (const line of lines) {
+                enqueueScammerMessage(line);
+                await sleep(350);
+            }
+        }
+
+        function renderStickerCard(stickerKey) {
+            const item = STICKER_MAP[stickerKey];
+            if (!item) return "";
+            return `
+                <div class="${item.bg} border-2 rounded-2xl p-3 w-28 flex flex-col items-center justify-center shadow-sm select-none">
+                    <div class="text-4xl mb-1.5">${item.emoji}</div>
+                    <div class="text-xs font-extrabold tracking-tight text-center leading-tight">${item.label}</div>
+                </div>
+            `;
+        }
+
+        function appendBubble(sender, text, quoteText = null, stickerKey = null) {
+            const box = document.getElementById("chatBox");
+            const div = document.createElement("div");
+
+            if (sender === "scammer") {
+                div.className = "flex justify-end items-start gap-2.5";
+                const contentHtml = stickerKey
+                    ? renderStickerCard(stickerKey)
+                    : `<div class="bg-[#95EC69] text-slate-900 px-3.5 py-2.5 rounded-xl rounded-tr-none max-w-[75%] text-sm shadow-sm break-words">${escapeHtml(text)}</div>`;
+                div.innerHTML = `
+                    ${contentHtml}
+                    <div class="w-9 h-9 rounded-lg bg-rose-600 text-white flex items-center justify-center font-bold text-xs shrink-0">骗子</div>
+                `;
+            } else {
+                div.className = "flex justify-start items-start gap-2.5";
+                if (stickerKey && !text) {
+                    div.innerHTML = `
+                        <div class="w-9 h-9 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-xs shrink-0">AI蜜罐</div>
+                        ${renderStickerCard(stickerKey)}
+                    `;
+                } else {
+                    const quoteHtml = quoteText
+                        ? `<div class="bg-[#E1E1E1] text-[#666666] text-xs px-2.5 py-1.5 rounded-md mt-1 max-w-full truncate border-l-2 border-slate-400">骗子：${escapeHtml(quoteText)}</div>`
+                        : "";
+                    div.innerHTML = `
+                        <div class="w-9 h-9 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-xs shrink-0">AI蜜罐</div>
+                        <div class="flex flex-col items-start max-w-[75%]">
+                            <div class="bg-white text-slate-900 px-3.5 py-2.5 rounded-xl rounded-tl-none text-sm shadow-sm break-words">${escapeHtml(text)}</div>
+                            ${quoteHtml}
+                        </div>
+                    `;
+                }
+            }
+            box.appendChild(div);
+            box.scrollTop = box.scrollHeight;
+        }
+
+        function escapeHtml(str) {
+            return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
+        function sendMessage() {
+            const input = document.getElementById("msgInput");
+            const msg = input.value.trim();
+            if (!msg) return;
+            input.value = "";
+            enqueueScammerMessage(msg);
+        }
+
+        function sendScammerSticker(key, label) {
+            document.getElementById("scammerStickerPicker").classList.add("hidden");
+            appendBubble("scammer", "", null, key);
+            pendingMessages.push(`[对方发送了一个表情包：${label}]`);
+
+            if (isProcessing) {
+                currentTurnToken += 1;
+                needsRollback = true;
+                isProcessing = false;
+            }
+            clearTimeout(debounceTimer);
+            const waitMs = Math.round(2200 * state.speedMultiplier);
+            setTypingStatus(false, "正在查看消息...");
+            debounceTimer = setTimeout(() => flushAndReply(), waitMs);
+        }
+
+        function enqueueScammerMessage(msg) {
+            appendBubble("scammer", msg);
+            pendingMessages.push(msg);
+
+            if (isProcessing) {
+                currentTurnToken += 1;
+                needsRollback = true;
+                isProcessing = false;
+            }
+
+            clearTimeout(debounceTimer);
+            const waitMs = Math.round(2200 * state.speedMultiplier);
+            setTypingStatus(false, "正在查看消息...");
+
+            debounceTimer = setTimeout(() => {
+                flushAndReply();
+            }, waitMs);
+        }
+
+        async function flushAndReply() {
+            if (pendingMessages.length === 0) return;
+
+            const combinedMsg = pendingMessages.join("\n");
+            pendingMessages = [];
+
+            const myToken = ++currentTurnToken;
+            isProcessing = true;
+            const rollbackFlag = needsRollback;
+            needsRollback = false;
+
+            setTypingStatus(false, "正在查看消息...");
+
+            try {
+                const fetchStart = Date.now();
+                const res = await fetch("/api/chat", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        message: combinedMsg,
+                        platform: state.currentPlatform,
+                        rollback_last: rollbackFlag
+                    })
+                });
+
+                if (myToken !== currentTurnToken) return;
+
+                const data = await res.json();
+                const agent = data.agent;
+
+                state.turnCount += 1;
+                updateDashboard(agent, data.url_reports);
+
+                const apiElapsed = Date.now() - fetchStart;
+                const targetTotalMs = (agent.action_delay_seconds || 4) * 1000 * state.speedMultiplier;
+                const remainingMs = Math.max(900, targetTotalMs - apiElapsed);
+
+                const bubbles = agent.reply_bubbles || [];
+
+                // 第一条回复前的动作/思考等待
+                if ((agent.action_delay_seconds || 0) >= 9) {
+                    const actionWait = Math.round(remainingMs * 0.65);
+                    setTypingStatus(false, "对方正在切换应用/操作中...");
+                    await sleep(actionWait);
+                    if (myToken !== currentTurnToken) return;
+
+                    setTypingStatus(true);
+                    await sleep(Math.round(remainingMs * 0.35));
+                } else {
+                    setTypingStatus(true);
+                    await sleep(remainingMs);
+                }
+
+                // 逐条模拟真人手机打字耗时发送后续气泡
+                for (let i = 0; i < bubbles.length; i++) {
+                    if (myToken !== currentTurnToken) return;
+
+                    const b = bubbles[i];
+                    if (i > 0) {
+                        setTypingStatus(true);
+                        const charCount = (b.content || "").length;
+                        const jitter = Math.floor(Math.random() * 600) - 300;
+                        const interDelay = Math.max(1200, Math.round((1300 + charCount * 240 + jitter) * state.speedMultiplier));
+                        await sleep(interDelay);
+                        if (myToken !== currentTurnToken) return;
+                    }
+
+                    // 先发文字气泡
+                    if (b.content) {
+                        appendBubble("ai", b.content, b.quote_text, null);
+                    }
+
+                    // 如果本条附带表情包，模拟点开收藏夹挑选表情包的短停顿后单独发出
+                    if (b.sticker && STICKER_MAP[b.sticker]) {
+                        if (b.content) {
+                            await sleep(Math.round(750 * state.speedMultiplier));
+                            if (myToken !== currentTurnToken) return;
+                        }
+                        appendBubble("ai", "", null, b.sticker);
+                    }
+                }
+
+                if (myToken === currentTurnToken) {
+                    isProcessing = false;
+                    setTypingStatus(false);
+                }
+            } catch (err) {
+                if (myToken === currentTurnToken) {
+                    isProcessing = false;
+                    setTypingStatus(false);
+                    alert("请求失败，请检查后端终端日志：" + err);
+                }
+            }
+        }
+
+        function updateDashboard(agent, urlReports) {
+            const stageNum = agent.current_stage.charAt(0);
+            document.querySelectorAll(".stage-pill").forEach(el => {
+                if (el.dataset.stage === stageNum) {
+                    el.className = "stage-pill bg-emerald-600/30 border border-emerald-400 p-2 rounded-lg text-emerald-300 font-bold shadow";
+                } else {
+                    el.className = "stage-pill bg-slate-900 border border-slate-700 p-2 rounded-lg text-slate-400";
+                }
+            });
+
+            state.scamType = agent.intel.scam_type;
+            state.riskLevel = Math.max(state.riskLevel, agent.intel.risk_level);
+            document.getElementById("scamType").innerText = state.scamType;
+            document.getElementById("riskScore").innerText = state.riskLevel;
+            document.getElementById("monologue").innerText = agent.internal_monologue;
+
+            agent.intel.bank_accounts_or_wallets.forEach(a => state.accounts.add(a));
+            const accBox = document.getElementById("accountsList");
+            if (state.accounts.size > 0) {
+                accBox.innerHTML = Array.from(state.accounts).map(a =>
+                    `<span class="bg-rose-950 border border-rose-500/50 text-rose-200 px-2.5 py-1 rounded-md font-mono">${escapeHtml(a)}</span>`
+                ).join("");
+            }
+
+            if (agent.intel.diversion_platforms) {
+                agent.intel.diversion_platforms.forEach(p => state.platforms.add(p));
+                const platBox = document.getElementById("platformsList");
+                if (state.platforms.size > 0) {
+                    platBox.innerHTML = Array.from(state.platforms).map(p =>
+                        `<span class="bg-purple-950 border border-purple-500/50 text-purple-200 px-2.5 py-1 rounded-md">${escapeHtml(p)}</span>`
+                    ).join("");
+                }
+            }
+
+            if (urlReports && urlReports.length > 0) {
+                state.urlReports.push(...urlReports);
+                const urlBox = document.getElementById("urlsList");
+                urlBox.innerHTML = state.urlReports.map(r => `
+                    <div class="bg-slate-900 border border-amber-500/40 p-2.5 rounded-lg space-y-1">
+                        <div class="font-mono text-amber-300 break-all">${escapeHtml(r.url)}</div>
+                        <div class="text-slate-400">状态：${escapeHtml(r.status)} | 标题：${escapeHtml(r.page_title)}</div>
+                        <div class="text-rose-400">风险特征：${escapeHtml(r.risk_tags.join("、"))}</div>
+                        ${r.collected_fields.length ? `<div class="text-indigo-300">钓鱼表单字段：${escapeHtml(r.collected_fields.join(", "))}</div>` : ""}
+                    </div>
+                `).join("");
+            }
+
+            agent.intel.gang_and_process_intel.forEach(g => state.gangIntel.add(g));
+            const gangBox = document.getElementById("gangList");
+            if (state.gangIntel.size > 0) {
+                gangBox.innerHTML = Array.from(state.gangIntel).map(g => `<li>${escapeHtml(g)}</li>`).join("");
+            }
+        }
+
+        function openReportModal() {
+            const now = new Date().toLocaleString();
+            const text = `【GuardClaw 主动反诈蜜罐 - 涉诈线索自动取证单】
+生成时间：${now}
+接入对话渠道：${state.currentPlatform}
+诱捕消耗轮次：${state.turnCount} 轮对话
+初步定性类型：${state.scamType}
+综合威胁评分：${state.riskLevel} / 10
+
+一、已固定涉案资金账户 / 收款载体：
+${state.accounts.size ? Array.from(state.accounts).map((a, i) => `  ${i + 1}. ${a}`).join("\n") : "  （暂未提取到资金账户）"}
+
+二、跨平台引流载体 / 小众涉诈软件：
+${state.platforms.size ? Array.from(state.platforms).map((p, i) => `  ${i + 1}. ${p}`).join("\n") : "  （暂未发现跨平台引流行为）"}
+
+三、涉案钓鱼链接与页面取证：
+${state.urlReports.length ? state.urlReports.map((r, i) => `  ${i + 1}. 链接：${r.url}\n     风险特征：${r.risk_tags.join("；")}`).join("\n") : "  （暂未提取到涉诈链接）"}
+
+四、团伙作案话术与流程特征：
+${state.gangIntel.size ? Array.from(state.gangIntel).map((g, i) => `  ${i + 1}. ${g}`).join("\n") : "  （暂无补充记录）"}
+
+注：以上证据由 AI 反诈蜜罐在模拟受害者交互过程中自动固定，可用于向澳门司警局反诈骗查询系统或相关社交平台提交黑产封禁线索。`;
+
+            document.getElementById("reportContent").innerText = text;
+            document.getElementById("reportModal").classList.remove("hidden");
+        }
+
+        function closeReportModal() {
+            document.getElementById("reportModal").classList.add("hidden");
+        }
+
+        function copyReport() {
+            const text = document.getElementById("reportContent").innerText;
+            navigator.clipboard.writeText(text);
+            alert("取证报告已复制到剪贴板！");
+        }
+
+        async function resetChat() {
+            await fetch("/api/reset", { method: "POST" });
+            location.reload();
+        }
+    </script>
+</body>
+</html>
